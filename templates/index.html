@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamAce — Study Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOBBY ═══════════════════════════════ -->
+<div id="screen-lobby" class="screen active">
+  <div class="lobby-bg-grid"></div>
+  <div class="lobby-inner">
+
+    <div class="logo-block">
+      <div class="logo-icon">⚡</div>
+      <h1 class="logo-text">ExamAce</h1>
+      <p class="logo-sub">AI-powered exam prep · beat the clock · ace the exam</p>
+    </div>
+
+    <div class="lobby-card">
+      <div class="form-row">
+        <label class="form-label">📚 Topic / Chapter</label>
+        <select id="topic-select" class="form-select">
+          <option value="All">All Topics</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">❓ Question Type</label>
+        <div class="btn-group" id="type-group">
+          <button class="toggle-btn active" data-val="all">Both</button>
+          <button class="toggle-btn" data-val="mcq">MCQ Only</button>
+          <button class="toggle-btn" data-val="tf">True / False Only</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">🎯 Number of Questions</label>
+        <div class="btn-group" id="count-group">
+          <button class="toggle-btn" data-val="10">10</button>
+          <button class="toggle-btn active" data-val="25">25</button>
+          <button class="toggle-btn" data-val="50">50</button>
+          <button class="toggle-btn" data-val="999">All</button>
+        </div>
+      </div>
+
+      <div class="stats-strip" id="lobby-stats">
+        <div class="stat-chip"><span id="stat-total">—</span><small>questions</small></div>
+        <div class="stat-chip"><span id="stat-seen">—</span><small>attempted</small></div>
+        <div class="stat-chip accent"><span id="stat-acc">—</span><small>accuracy</small></div>
+      </div>
+
+      <button class="btn-play" id="btn-start">START GAME →</button>
+      <a href="/admin" class="admin-link">⚙ Import questions / Upload PDFs</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ GAME ═══════════════════════════════ -->
+<div id="screen-game" class="screen">
+
+  <header class="game-header">
+    <div class="game-meta">
+      <span id="q-counter" class="meta-chip">Q 1 / 25</span>
+      <span id="topic-badge" class="meta-chip topic">—</span>
+    </div>
+    <div class="game-score-row">
+      <div class="score-block">
+        <div id="score-val" class="score-num">0</div>
+        <div class="score-label">Score</div>
+      </div>
+      <div class="streak-block" id="streak-block">
+        <div id="streak-val" class="streak-num">0</div>
+        <div class="score-label">🔥 Streak</div>
+      </div>
+    </div>
+    <button class="btn-quit" id="btn-quit">✕ Quit</button>
+  </header>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-bar"></div>
+  </div>
+
+  <main class="question-area" id="question-area">
+
+    <div class="q-type-badge" id="q-type-badge">MCQ</div>
+    <div class="question-text" id="question-text">Loading…</div>
+
+    <div class="options-grid" id="options-grid">
+      <!-- options injected by JS -->
+    </div>
+
+    <!-- T/F buttons (hidden for MCQ) -->
+    <div class="tf-buttons" id="tf-buttons" style="display:none">
+      <button class="tf-btn" data-ans="True">👍 TRUE</button>
+      <button class="tf-btn" data-ans="False">👎 FALSE</button>
+    </div>
+
+    <!-- Feedback panel -->
+    <div class="feedback-panel" id="feedback-panel" style="display:none">
+      <div class="feedback-header" id="feedback-header"></div>
+      <div class="feedback-explanation" id="feedback-explanation"></div>
+      <button class="btn-next" id="btn-next">Next Question →</button>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════ RESULTS ═══════════════════════════════ -->
+<div id="screen-results" class="screen">
+  <div class="results-inner">
+    <div class="results-emoji" id="results-emoji">🎉</div>
+    <h2 class="results-title" id="results-title">Session Complete!</h2>
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-num" id="res-score">0</div>
+        <div class="result-label">Final Score</div>
+      </div>
+      <div class="result-card">
+        <div class="result-num" id="res-correct">0/0</div>
+        <div class="result-label">Correct</div>
+      </div>
+      <div class="result-card accent">
+        <div class="result-num" id="res-acc">0%</div>
+        <div class="result-label">Accuracy</div>
+      </div>
+      <div class="result-card">
+        <div class="result-num" id="res-streak">0</div>
+        <div class="result-label">Best Streak 🔥</div>
+      </div>
+    </div>
+
+    <div class="results-bar-section">
+      <p class="bar-label">Session accuracy</p>
+      <div class="big-bar-wrap">
+        <div class="big-bar-fill" id="big-bar"></div>
+        <span class="big-bar-pct" id="big-bar-pct">0%</span>
+      </div>
+    </div>
+
+    <div class="results-actions">
+      <button class="btn-play" id="btn-play-again">🔁 Play Again</button>
+      <button class="btn-secondary" id="btn-home">🏠 Change Settings</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/game.js"></script>
+</body>
+</html>

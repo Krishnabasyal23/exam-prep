@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ExamAce — Import Questions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body class="admin-page">
+
+<div class="admin-wrap">
+  <nav class="admin-nav">
+    <a href="/" class="nav-logo">⚡ ExamAce</a>
+    <span class="nav-title">Import & Manage Questions</span>
+    <a href="/" class="nav-back">← Back to Game</a>
+  </nav>
+
+  <!-- ── DB Stats ── -->
+  <section class="admin-section">
+    <h2 class="section-title">📊 Question Bank</h2>
+    <div class="stats-cards" id="admin-stats">
+      <div class="stat-card"><div class="sc-num" id="as-total">—</div><div class="sc-label">Total Questions</div></div>
+      <div class="stat-card"><div class="sc-num" id="as-seen">—</div><div class="sc-label">Attempted</div></div>
+      <div class="stat-card accent"><div class="sc-num" id="as-acc">—%</div><div class="sc-label">Accuracy</div></div>
+    </div>
+
+    <div class="topic-table-wrap" id="topic-table-wrap">
+      <table class="topic-table">
+        <thead><tr><th>Topic</th><th>Questions</th><th>Seen</th><th>Correct</th><th>Accuracy</th></tr></thead>
+        <tbody id="topic-tbody"></tbody>
+      </table>
+    </div>
+
+    <button class="btn-danger" id="btn-reset-stats">🗑 Reset All Stats</button>
+  </section>
+
+  <!-- ── JSON Import ── -->
+  <section class="admin-section">
+    <h2 class="section-title">📋 Import JSON (NotebookLM or Manual)</h2>
+    <p class="section-desc">
+      Paste your questions as JSON, or upload a <code>.json</code> file.
+      Best for NotebookLM exports or manual question lists.
+      Supports up to 500+ questions in one shot.
+    </p>
+
+    <div class="format-hint">
+      <strong>Expected format:</strong>
+      <pre>[
+  {
+    "question": "What is TCP?",
+    "type": "mcq",
+    "options": ["A option", "B option", "C option", "D option"],
+    "answer": "A option",
+    "explanation": "Because...",
+    "topic": "Chapter 1"
+  },
+  {
+    "question": "UDP is connection-oriented.",
+    "type": "tf",
+    "answer": "False",
+    "explanation": "UDP is connectionless.",
+    "topic": "Chapter 1"
+  }
+]</pre>
+    </div>
+
+    <div class="import-grid">
+      <div class="import-half">
+        <label class="form-label">Paste JSON here</label>
+        <textarea id="json-paste" class="code-textarea" placeholder='[ { "question": "...", "type": "mcq", ... } ]'></textarea>
+      </div>
+      <div class="import-half center">
+        <span class="or-divider">OR</span>
+        <label class="file-drop" id="json-drop">
+          <input type="file" id="json-file" accept=".json" hidden/>
+          <div class="drop-icon">📂</div>
+          <div>Click to upload <code>.json</code> file</div>
+          <div class="drop-sub" id="json-filename">No file selected</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="import-footer">
+      <button class="btn-import" id="btn-import-json">⬆ Import Questions</button>
+      <div class="import-status" id="json-status"></div>
+    </div>
+  </section>
+
+  <!-- ── PDF Upload ── -->
+  <section class="admin-section">
+    <h2 class="section-title">📄 Upload PDFs → Auto-Generate Questions</h2>
+    <p class="section-desc">
+      Upload your lecture slides or notes as PDFs. Claude AI will read them and
+      auto-generate MCQ + True/False questions. Requires your Anthropic API key.
+    </p>
+
+    <div class="api-key-row">
+      <label class="form-label">🔑 Anthropic API Key</label>
+      <input type="password" id="api-key" class="form-input" placeholder="sk-ant-api03-..." autocomplete="off"/>
+      <small class="key-note">Your key is sent only to the Anthropic API and never stored anywhere.</small>
+    </div>
+
+    <div class="pdf-settings-row">
+      <div>
+        <label class="form-label">Topic / Chapter label</label>
+        <input type="text" id="pdf-topic" class="form-input" placeholder="e.g. Chapter 3 – Memory Management"/>
+      </div>
+      <div>
+        <label class="form-label">Questions per PDF</label>
+        <select id="pdf-qcount" class="form-select">
+          <option value="20">20</option>
+          <option value="30" selected>30</option>
+          <option value="50">50</option>
+          <option value="75">75</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="file-drop big" id="pdf-drop">
+      <input type="file" id="pdf-files" accept=".pdf" multiple hidden/>
+      <div class="drop-icon">📑</div>
+      <div>Click to select PDFs (multiple allowed)</div>
+      <div class="drop-sub" id="pdf-filenames">No files selected</div>
+    </label>
+
+    <div class="import-footer">
+      <button class="btn-import" id="btn-import-pdf">🤖 Generate & Import Questions</button>
+      <div class="import-status" id="pdf-status"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ── Load stats ──
+async function loadAdminStats() {
+  const r = await fetch('/api/stats');
+  const s = await r.json();
+  document.getElementById('as-total').textContent = s.total_questions;
+  document.getElementById('as-seen').textContent = s.questions_seen;
+  document.getElementById('as-acc').textContent = s.accuracy + '%';
+
+  const tbody = document.getElementById('topic-tbody');
+  tbody.innerHTML = '';
+  for (const t of s.by_topic) {
+    const acc = t.seen ? Math.round(t.correct / t.seen * 100) : 0;
+    tbody.innerHTML += `<tr>
+      <td>${t.topic}</td>
+      <td>${t.total}</td>
+      <td>${t.seen || 0}</td>
+      <td>${t.correct || 0}</td>
+      <td><span class="acc-pill ${acc>=70?'good':acc>=40?'mid':'bad'}">${acc}%</span></td>
+    </tr>`;
+  }
+}
+loadAdminStats();
+
+// ── Reset stats ──
+document.getElementById('btn-reset-stats').onclick = async () => {
+  if (!confirm('Reset ALL answer stats? This does not delete questions.')) return;
+  await fetch('/api/reset_stats', {method:'POST'});
+  loadAdminStats();
+  showStatus('json-status', '✅ Stats reset!', true);
+};
+
+// ── JSON file pick ──
+const jsonFile = document.getElementById('json-file');
+document.getElementById('json-drop').addEventListener('click', () => jsonFile.click());
+jsonFile.onchange = () => {
+  document.getElementById('json-filename').textContent = jsonFile.files[0]?.name || 'No file selected';
+};
+
+// ── JSON import ──
+document.getElementById('btn-import-json').onclick = async () => {
+  const status = document.getElementById('json-status');
+  const paste = document.getElementById('json-paste').value.trim();
+  const file  = jsonFile.files[0];
+
+  if (!paste && !file) {
+    showStatus('json-status', '❌ Paste JSON or select a file first.', false);
+    return;
+  }
+
+  showStatus('json-status', '⏳ Importing…', true);
+  let res;
+  try {
+    if (file) {
+      const fd = new FormData();
+      fd.append('file', file);
+      res = await fetch('/api/import/json', {method:'POST', body: fd});
+    } else {
+      const parsed = JSON.parse(paste);
+      res = await fetch('/api/import/json', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(parsed)
+      });
+    }
+    const data = await res.json();
+    if (data.ok) {
+      showStatus('json-status', `✅ Imported ${data.imported} questions!`, true);
+      loadAdminStats();
+    } else {
+      showStatus('json-status', `❌ Error: ${data.error}`, false);
+    }
+  } catch(e) {
+    showStatus('json-status', `❌ ${e.message}`, false);
+  }
+};
+
+// ── PDF file pick ──
+const pdfFiles = document.getElementById('pdf-files');
+document.getElementById('pdf-drop').addEventListener('click', () => pdfFiles.click());
+pdfFiles.onchange = () => {
+  const names = Array.from(pdfFiles.files).map(f => f.name).join(', ');
+  document.getElementById('pdf-filenames').textContent = names || 'No files selected';
+};
+
+// ── PDF import ──
+document.getElementById('btn-import-pdf').onclick = async () => {
+  const apiKey = document.getElementById('api-key').value.trim();
+  const topic  = document.getElementById('pdf-topic').value.trim() || 'General';
+  const qcount = document.getElementById('pdf-qcount').value;
+  const files  = pdfFiles.files;
+
+  if (!apiKey) { showStatus('pdf-status','❌ Enter your API key first.',false); return; }
+  if (!files.length) { showStatus('pdf-status','❌ Select at least one PDF.',false); return; }
+
+  showStatus('pdf-status', `⏳ Sending ${files.length} PDF(s) to Claude… this may take ~30–60 seconds per file.`, true);
+
+  const fd = new FormData();
+  fd.append('api_key', apiKey);
+  fd.append('topic', topic);
+  fd.append('num_questions', qcount);
+  for (const f of files) fd.append('pdfs', f);
+
+  try {
+    const res  = await fetch('/api/import/pdf', {method:'POST', body: fd});
+    const data = await res.json();
+    let msg = `✅ Imported ${data.imported} questions!`;
+    if (data.errors?.length) msg += ` ⚠ Errors: ${data.errors.join('; ')}`;
+    showStatus('pdf-status', msg, data.imported > 0);
+    loadAdminStats();
+  } catch(e) {
+    showStatus('pdf-status', `❌ ${e.message}`, false);
+  }
+};
+
+function showStatus(id, msg, ok) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'import-status ' + (ok ? 'ok' : 'err');
+}
+</script>
+</body>
+</html>
