@@ -150,3 +150,22 @@ def reset_stats():
     with get_conn() as conn:
         conn.execute('UPDATE questions SET times_seen=0, times_correct=0')
         conn.commit()
+
+def delete_all_questions() -> int:
+    """Delete every question. Returns count of deleted rows."""
+    with get_conn() as conn:
+        count = conn.execute('SELECT COUNT(*) FROM questions').fetchone()[0]
+        conn.execute('DELETE FROM questions')
+        conn.execute('DELETE FROM sqlite_sequence WHERE name="questions"')
+        conn.commit()
+    return count
+
+def delete_questions_by_topic(topic: str) -> int:
+    """Delete all questions for a given topic. Returns count deleted."""
+    with get_conn() as conn:
+        count = conn.execute(
+            'SELECT COUNT(*) FROM questions WHERE topic = ?', (topic,)
+        ).fetchone()[0]
+        conn.execute('DELETE FROM questions WHERE topic = ?', (topic,))
+        conn.commit()
+    return count

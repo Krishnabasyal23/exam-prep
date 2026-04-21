@@ -132,6 +132,45 @@
     </div>
   </section>
 
+  <!-- ── Danger Zone ── -->
+  <section class="admin-section danger-zone">
+    <h2 class="section-title">🗑️ Manage Question Bank</h2>
+    <p class="section-desc">
+      Switching subjects? Delete by topic to remove one chapter, or nuke everything to start completely fresh.
+    </p>
+
+    <div class="danger-grid">
+
+      <!-- Delete by topic -->
+      <div class="danger-card">
+        <h3 class="danger-card-title">Delete One Topic</h3>
+        <p class="danger-card-desc">Removes all questions for a single chapter/topic only.</p>
+        <select id="delete-topic-select" class="form-select">
+          <option value="">— select a topic —</option>
+        </select>
+        <div class="danger-card-footer">
+          <span class="danger-preview" id="delete-topic-count"></span>
+          <button class="btn-danger" id="btn-delete-topic">🗑 Delete This Topic</button>
+        </div>
+        <div class="import-status" id="delete-topic-status"></div>
+      </div>
+
+      <!-- Delete everything -->
+      <div class="danger-card nuke">
+        <h3 class="danger-card-title">⚠️ Delete ALL Questions</h3>
+        <p class="danger-card-desc">Wipes the entire question bank. Use this when switching to a completely new subject.</p>
+        <div class="nuke-confirm-row">
+          <input type="text" id="nuke-confirm-input" class="form-input" placeholder='Type "DELETE ALL" to confirm'/>
+        </div>
+        <div class="danger-card-footer">
+          <button class="btn-nuke" id="btn-nuke-all">💣 Wipe Everything</button>
+        </div>
+        <div class="import-status" id="nuke-status"></div>
+      </div>
+
+    </div>
+  </section>
+
 </div>
 
 <script>
@@ -145,6 +184,11 @@ async function loadAdminStats() {
 
   const tbody = document.getElementById('topic-tbody');
   tbody.innerHTML = '';
+
+  // Also populate delete-topic dropdown
+  const delSel = document.getElementById('delete-topic-select');
+  delSel.innerHTML = '<option value="">— select a topic —</option>';
+
   for (const t of s.by_topic) {
     const acc = t.seen ? Math.round(t.correct / t.seen * 100) : 0;
     tbody.innerHTML += `<tr>
@@ -154,6 +198,7 @@ async function loadAdminStats() {
       <td>${t.correct || 0}</td>
       <td><span class="acc-pill ${acc>=70?'good':acc>=40?'mid':'bad'}">${acc}%</span></td>
     </tr>`;
+    delSel.innerHTML += `<option value="${t.topic}">${t.topic} (${t.total} questions)</option>`;
   }
 }
 loadAdminStats();
@@ -246,6 +291,52 @@ document.getElementById('btn-import-pdf').onclick = async () => {
     loadAdminStats();
   } catch(e) {
     showStatus('pdf-status', `❌ ${e.message}`, false);
+  }
+};
+
+// ── Delete by topic ──
+document.getElementById('delete-topic-select').onchange = function() {
+  const topic = this.value;
+  const opt = this.options[this.selectedIndex];
+  document.getElementById('delete-topic-count').textContent = topic ? opt.textContent : '';
+};
+
+document.getElementById('btn-delete-topic').onclick = async () => {
+  const topic = document.getElementById('delete-topic-select').value;
+  if (!topic) { showStatus('delete-topic-status', '❌ Select a topic first.', false); return; }
+  if (!confirm(`Delete ALL questions for "${topic}"? This cannot be undone.`)) return;
+
+  const res  = await fetch('/api/delete/topic', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ topic })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showStatus('delete-topic-status', `✅ Deleted ${data.deleted} questions from "${topic}".`, true);
+    loadAdminStats();
+  } else {
+    showStatus('delete-topic-status', `❌ ${data.error}`, false);
+  }
+};
+
+// ── Nuke all ──
+document.getElementById('btn-nuke-all').onclick = async () => {
+  const confirm_text = document.getElementById('nuke-confirm-input').value.trim();
+  if (confirm_text !== 'DELETE ALL') {
+    showStatus('nuke-status', '❌ Type "DELETE ALL" exactly to confirm.', false);
+    return;
+  }
+  if (!confirm('This will permanently delete EVERY question. Are you absolutely sure?')) return;
+
+  const res  = await fetch('/api/delete/all', { method: 'POST' });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById('nuke-confirm-input').value = '';
+    showStatus('nuke-status', `✅ Wiped ${data.deleted} questions. Fresh start! Import new ones above.`, true);
+    loadAdminStats();
+  } else {
+    showStatus('nuke-status', `❌ ${data.error}`, false);
   }
 };
 

@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, jsonify
 import json
 import os
-from database import init_db, get_questions, add_questions, get_stats, get_topics, reset_stats, record_answer
+from database import init_db, get_questions, add_questions, get_stats, get_topics, reset_stats, record_answer, delete_all_questions, delete_questions_by_topic
 from pdf_processor import process_pdf_with_claude
 
 app = Flask(__name__)
@@ -58,6 +58,21 @@ def api_answer():
 def api_reset_stats():
     reset_stats()
     return jsonify({'ok': True})
+
+@app.route('/api/delete/all', methods=['POST'])
+def api_delete_all():
+    """Wipe every question from the database — fresh start for a new subject."""
+    count = delete_all_questions()
+    return jsonify({'ok': True, 'deleted': count})
+
+@app.route('/api/delete/topic', methods=['POST'])
+def api_delete_topic():
+    """Delete all questions belonging to a specific topic."""
+    topic = request.json.get('topic', '').strip()
+    if not topic:
+        return jsonify({'error': 'No topic provided'}), 400
+    count = delete_questions_by_topic(topic)
+    return jsonify({'ok': True, 'deleted': count, 'topic': topic})
 
 # ─────────────────────────────────────────────
 # IMPORT ROUTES

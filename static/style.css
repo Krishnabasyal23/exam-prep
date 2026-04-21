@@ -825,3 +825,65 @@ body.admin-page { background: var(--bg); }
 .import-status.err { background: rgba(255,77,109,0.1); color: var(--red); }
 
 code { font-family: var(--mono); font-size: 0.85em; background: var(--surface2); padding: 0.1em 0.3em; border-radius: 3px; color: var(--cyan); }
+
+/* ── Danger Zone ── */
+.danger-zone { border-color: rgba(255,77,109,0.3); }
+.danger-zone .section-title { color: var(--red); }
+
+.danger-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 600px) { .danger-grid { grid-template-columns: 1fr; } }
+
+.danger-card {
+  background: var(--surface2);
+  border: 1px solid rgba(255,77,109,0.25);
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.danger-card.nuke { border-color: rgba(255,77,109,0.5); background: rgba(255,77,109,0.04); }
+
+.danger-card-title {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.danger-card-desc { font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; }
+
+.danger-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.danger-preview {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--red);
+}
+
+.nuke-confirm-row { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.btn-nuke {
+  background: var(--red);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.6rem 1.1rem;
+  letter-spacing: 0.04em;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn-nuke:hover { background: #ff2d52; box-shadow: 0 0 20px rgba(255,77,109,0.4); }
